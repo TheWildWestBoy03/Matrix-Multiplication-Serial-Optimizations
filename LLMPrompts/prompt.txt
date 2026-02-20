@@ -1,0 +1,48 @@
+Question: From this code, i would like to add a new optimization. Can you tell me some suggestions?
+Answer: Thanks for sharing your current implementation. It's already using several optimization techniques, including:
+- Matrix transpose to improve cache locality.
+- Reuse of computed values to reduce redundant operations.
+- Structured memory management.
+
+Now, let me suggest additional optimizations that can further improve performance:
+
+```c
+
+#define BLOCK_SIZE 64  // Tune based on L1/L2 cache size
+
+void comp_matrix_matrix_multiplication(int N, double *A, double *B, double **result) {
+    double *C = *result;
+
+    for (int ii = 0; ii < N; ii += BLOCK_SIZE)
+        for (int jj = 0; jj < N; jj += BLOCK_SIZE)
+            for (int kk = 0; kk < N; kk += BLOCK_SIZE)
+                for (int i = ii; i < ii + BLOCK_SIZE && i < N; i++)
+                    for (int k = kk; k < kk + BLOCK_SIZE && k < N; k++) {
+                        double a_ik = A[i * N + k];
+                        for (int j = jj; j < jj + BLOCK_SIZE && j < N; j++)
+                            C[i * N + j] += a_ik * B[k * N + j];
+                    }
+}
+
+```
+
+2. Loop Unrolling in Critical Loops
+Unroll inner loops manually or with compiler hints (#pragma unroll). This reduces overhead and helps vectorization.
+
+Example inside compute_matrix_vector_multiplication():
+
+
+```c
+for (int i = 0; i < N; i++) {
+    int j = 0;
+    for (; j + 3 < N; j += 4) {
+        res[i * N + j]     = A[i * N + j]     * B[j];
+        res[i * N + j + 1] = A[i * N + j + 1] * B[j + 1];
+        res[i * N + j + 2] = A[i * N + j + 2] * B[j + 2];
+        res[i * N + j + 3] = A[i * N + j + 3] * B[j + 3];
+    }
+    for (; j < N; j++) {
+        res[i * N + j] = A[i * N + j] * B[j];
+    }
+}
+```
